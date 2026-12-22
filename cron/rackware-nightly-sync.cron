@@ -1,0 +1,3 @@
+# Copy to /etc/cron.d/rackware-nightly-sync (no dot in the name). Change the time and the folder.
+# The time is that of the RMM server (check with: date).
+30 0 * * * root /bin/bash /root/rackware-migration-scripts/scripts/nightly-sync.sh

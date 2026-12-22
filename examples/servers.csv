@@ -1,0 +1,6 @@
+name,ip,user,vsi_profile,provision_disks,zone,vpc,subnet,security_group,resource_group,image,wave,sync_profile,right_size
+# One line per source server. Lines starting with # are ignored. Copy to servers.csv in the main folder.
+# provision_disks: target disks joined with +, boot disk first (100 to 250 GiB). right_size: smaller volumes as vg/lv=size, in quotes if there is more than one; empty = same size.
+web01,192.0.2.11,migration,cx2-4x8,100GiB+200GiB,us-south-1,my-vpc,staging-subnet-1,staging-sg,my-rg,my-rhel-image,migration-w1,migration-sync,"rootvg/datalv=100GiB,rootvg/varloglv=20GiB"
+app01,192.0.2.12,migration,bx2-4x16,120GiB,us-south-1,my-vpc,staging-subnet-1,staging-sg,my-rg,my-rhel-image,migration-w1,migration-sync,
+db01,192.0.2.13,migration,mx2-4x32,120GiB+500GiB+300GiB,us-south-1,my-vpc,staging-subnet-1,staging-sg,my-rg,my-rhel-image,migration-w1,migration-sync,dbvg/datalv=300GiB

@@ -1,0 +1,5 @@
+wave,server,ip,os,user,inventory_prov_gb,inventory_used_gb
+# One line per server. The last two columns are optional: sizes from your inventory, to compare with the measured ones.
+W1,web01,192.0.2.11,RHEL 8,migration,300,90
+W1,app01,192.0.2.12,RHEL 8,migration,120,40
+W1,db01,192.0.2.13,RHEL 9,migration,1000,310

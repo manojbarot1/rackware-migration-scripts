@@ -1,0 +1,14 @@
+# site data: never publish
+config.env
+/*.csv
+nightly/
+disk-survey-*/
+compare/
+*.log
+*.pem
+*.key
+*.ppk
+*.prv
+*.json
+id_rsa*
+.DS_Store

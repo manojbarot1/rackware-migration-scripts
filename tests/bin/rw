@@ -1,0 +1,17 @@
+#!/bin/bash
+# Fake RackWare command for the tests: 5 servers in a wave, syncs of 2 seconds. Starts nothing real.
+T=${T:?}; HOSTS="web01 app01 app02 mq01 db01"
+job() { # seconds server -> new job number in $n, log file in $f
+  n=$(( $(cat "$T/n" 2>/dev/null || echo 100) + 1 )); echo $n > "$T/n"; f="$T/logs/$(printf '%016x' $n).log"
+  echo "Jan 01 00:30:00 start" > "$f"; echo "start $2" >> "$T/events"
+  ( sleep "$1"; echo "end $2" >> "$T/events"; printf 'Jan 01 00:31:00 TRANSFERRED ssh -R 23:192.0.2.1:22\nJan 01 00:31:05 operation_stats_utils\n' >> "$f" ) >/dev/null 2>&1 & }
+echo "rw $*" >> "$T/calls"
+case "$*" in
+  "host show "*-src) echo "Host IP: 192.0.2.10";;
+  "host show "*-tgt) echo "Host IP: 198.51.100.10";;
+  "wave show "*) echo "ORIGIN HOST"; i=0; for h in $HOSTS; do echo "$h-src (Linux) $i"; [ -f "$T/job.$h" ] && echo "  Job ID : $(cat "$T/job.$h")"; i=$((i + 1)); done;;
+  "-j wave show "*) c=""; echo '{"items":['; for h in $HOSTS; do echo "$c{\"passthrough\":true,\"h\":{\"origin_friendlyname\":\"$h-src\",\"target_id\":\"198.51.100.10\"}}"; c=,; done; echo ']}';;
+  "wave start "*) all="$*"; ( q=0; for i in ${all#*--seq }; do [ $q -gt 0 ] && [ $((q % 3)) = 0 ] && sleep 3; set -- $HOSTS; shift "$i"; job 2 "$1"; echo $n > "$T/job.$1"; q=$((q + 1)); done ) >/dev/null 2>&1 & echo "started";;
+  "-a host sync "*) job 2 "$4"; echo "Accepted command 'host sync '"; echo "Jobid file: $f";;
+  *) echo "ok";;
+esac

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Fake ssh for the tests: "collects" the same data from both sides, with a smaller disk and one missing port on the target.
+cat >/dev/null
+case "$*" in *198.51.100.10*) t=1; plat=IBM; gb=100;; *) t=0; plat="VMware, Inc."; gb=200;; esac
+printf 'S\thostname\tdb01\nS\tos\tRHEL 9\nS\tplatform\t%s\nS\tvcpu\t4\nS\tram_gb\t16\nS\tclock\t%s\n' "$plat" "$(date +%s)"
+printf 'F\t/data\txfs\t%s\t5368709120\nL\tdbvg/datalv\t%s\n' $((gb * 1073741824)) $((gb * 1073741824))
+printf 'O\t22\tsshd\n'; [ $t = 1 ] || printf 'O\t3306\tmysqld\n'
+echo END
