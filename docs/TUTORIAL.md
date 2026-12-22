@@ -10,7 +10,7 @@ This tutorial moves three example servers, `web01`, `app01` and `db01`, from VMw
 | Target | The copy in IBM Cloud, in RackWare called `<server>-tgt` |
 | First copy | Creates the target and copies everything |
 | Repeat sync | Copies only what changed since the last sync |
-| Wave | A RackWare list of servers that are synced together |
+| Wave | A RackWare list of servers that you start together, used here for the repeat syncs |
 | Right Size | Making volumes smaller on the target than on the source |
 | Passthrough | RackWare copies through an SSH tunnel over the RMM server, so source and target do not need to reach each other |
 
@@ -170,34 +170,134 @@ Lines under `CHECK` that are usually normal:
 
 The full list is in `/root/compare/`. **The comparison does not look inside databases.**
 
-## Step 9: Put the server in the wave
+## Step 9: Add the servers to the wave
 
-```bash
-bash scripts/rmm-sync.sh wave --run web01
+**What is a wave?** A list of servers in RackWare that you start together. RackWare works through the list, a few servers at a time. Here the wave is used for the **repeat syncs**.
+
+**When do you add a server?** Only after its first copy ended OK (step 7) and you compared it (step 8). Without an existing target, starting the wave could create a second server.
+
+```text
+copy (step 7)  ->  compare (step 8)  ->  wave: add to the list (step 9)  ->  repeat: start the wave (step 10)
 ```
 
-It must say `READY for repeat`.
+### 9a. Check for full volume groups first
 
-**Do you have servers with full volume groups?** RackWare needs free space in each LVM volume group on the source for a snapshot. Database servers often have none. Check on the source:
+RackWare needs free space in each LVM volume group on the source for a snapshot. Database servers often have none. Check on the source:
 
 ```bash
 sudo vgs -o vg_name,vg_size,vg_free
 ```
 
-If `VFree` is about 0, add the server to `LIVE` in `config.env`, for example `'^db'`. It is then synced directly instead of through the wave, and full volumes are copied without a snapshot.
+If `VFree` is about 0, add the server to `LIVE` in `config.env`, for example `'^db'`. The wave cannot sync such a server, so `repeat` then syncs it directly. **Still add it to the wave:** the nightly sync only handles servers that are in the wave.
 
-## Step 10: First repeat sync
+### 9b. Add them
 
+Look at the commands first. You can give one or more servers:
+
+```bash
+bash scripts/rmm-sync.sh wave web01 app01 db01
+```
+
+Then add them:
+
+```bash
+bash scripts/rmm-sync.sh wave --run web01 app01 db01
+```
+
+This starts no sync. For each server the script does this:
+
+| What | RackWare command |
+|---|---|
+| First server: create the wave (name = `WAVE` in `config.env`) | `rw wave add migration-w1 --host web01-src --passthrough` |
+| Next servers: add to the wave | `rw wave add-host migration-w1 --host app01-src` |
+| Link the server to its **existing** target, no compression | `rw wave edit-item migration-w1 --seq 1 --target-id <target address> --snapalloc 5% --xfer-compress no --allow-direct-fscopy yes` |
+| Check passthrough and target | `rw -j wave show migration-w1` |
+
+Each server gets a number in the wave, its **item** or `seq`. The first one is 0.
+
+### 9c. Check the result
+
+Each server must end with these two lines:
+
+```text
+   wave item 0: passthrough=True profile=- target=198.51.100.11 live_copy=True
+   READY for repeat
+```
+
+- `passthrough=True`: the copy goes through the tunnel over the RMM server.
+- `target=...`: the address of the target from the first copy.
+- `NOT READY`: do not start it. Take the server out of the wave and run `wave --run` again:
+
+```bash
+rw wave delete-host migration-w1 --host web01-src
+```
+
+See the whole wave at any time:
+
+```bash
+bash scripts/wave-check.sh
+```
+
+## Step 10: Start the wave
+
+**`repeat` is the command that starts the wave.** The targets restart, and everything changed on them is overwritten.
+
+### 10a. Start with one server
+
+```bash
+bash scripts/rmm-sync.sh repeat web01
+```
 ```bash
 bash scripts/rmm-sync.sh repeat --run web01
 ```
+
+The first command is the dry run. It shows what will be started:
+
+```text
+=== start in wave migration-w1: items 0
+   + rw wave start migration-w1 --parallel 3 --seq 0
+```
+
+### 10b. Follow it
+
 ```bash
 bash scripts/rmm-sync.sh status web01
 ```
 
-The target restarts, and only the changes are copied. This also shows how long the final sync will take.
+| You see | Meaning |
+|---|---|
+| `wave: RUNNING` | Busy |
+| `wave: ENDED OK` | Done, only the changes were copied |
+| `wave: FAILED ... errors=...` | See [troubleshooting](TROUBLESHOOTING.md) |
+| `direct: ...` | The same for a server in `LIVE`, which is synced outside the wave |
 
-Now do steps 5 to 10 for the other servers. You can give several names in one command.
+The time this takes also shows how long the final sync will take at least.
+
+### 10c. Start several servers, or the whole list
+
+```bash
+bash scripts/rmm-sync.sh repeat --run web01 app01 db01
+```
+
+All servers in `servers.csv` that are in the wave:
+
+```bash
+bash scripts/rmm-sync.sh repeat --run $(grep -v '^#' servers.csv | tail -n +2 | cut -d, -f1)
+```
+
+- RackWare syncs three servers at a time (`MAX` in `config.env`); the others in the wave wait for their turn.
+- Servers in `LIVE` do not wait by themselves. If the script says `SKIP: 3 syncs are running`, run the command again for that server when one has ended.
+- Servers that are not ready are skipped, and the script says why.
+
+### 10d. Or use the RackWare GUI
+
+The wave is also in the GUI, where you can follow it and start it with the start button. But:
+
+- it starts **every** server in the wave;
+- servers in `LIVE` fail there with `INSUFFICIENT_ORIGIN_FREE_EXTENTS`, because the wave ignores the live-copy option;
+- the safety checks of the script are skipped.
+
+So start it with `repeat`, and use the GUI to watch.
 
 ## Step 11: Sync every night
 

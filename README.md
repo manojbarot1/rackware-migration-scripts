@@ -13,7 +13,7 @@ flowchart LR
   A["1. Survey<br/>disk-survey.sh"] --> B["2. Check login and sudo<br/>fix-sudo.sh, rmm-sync.sh check"]
   B --> C["3. Prepare and first copy<br/>rmm-sync.sh prepare, copy"]
   C --> D["4. Compare<br/>compare-source-target.sh"]
-  D --> E["5. Put in the wave<br/>rmm-sync.sh wave"]
+  D --> E["5. Add to the wave, start it<br/>rmm-sync.sh wave, repeat"]
   E --> F["6. Delta sync every night<br/>nightly-sync.sh"]
   F --> G["7. Final sync<br/>at cutover"]
 ```
@@ -57,7 +57,7 @@ bash scripts/rmm-sync.sh wave --run web01
 bash scripts/rmm-sync.sh repeat --run web01
 ```
 
-Leave out `--run` to see the commands without running them.
+Leave out `--run` to see the commands without running them. `wave` adds a server to the wave, and `repeat` starts the wave for the servers you name; see [steps 9 and 10](docs/TUTORIAL.md#step-9-add-the-servers-to-the-wave) of the tutorial.
 
 ## Try it without RackWare
 
