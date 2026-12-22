@@ -4,7 +4,7 @@ Bash scripts that run a server migration with **RackWare RMM** to **IBM Cloud VP
 
 Written for Linux servers (RHEL) that move from VMware to IBM Cloud VPC, and used with RackWare 7.7.6.5.
 
-**New here?** Follow the [step-by-step tutorial](docs/TUTORIAL.md). **Something failed?** See [troubleshooting](docs/TROUBLESHOOTING.md).
+**New here?** Follow the [step-by-step tutorial](docs/TUTORIAL.md). **What does the output look like?** See the [sample runs and examples](docs/EXAMPLES.md). **Something failed?** See [troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## How it works
 

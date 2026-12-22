@@ -9,7 +9,7 @@ export LC_ALL=C
 # Site settings: config.env in the main folder (see config.env.example). Environment variables win over the file.
 HERE=$(cd "$(dirname "$0")" && pwd); CONF=${CONF:-$HERE/../config.env}; [ -f "$CONF" ] && . "$CONF"
 SRC_USER=${SRC_USER:-migration}
-OUT=${OUT:-/root/compare}; MAX=${MAX:-12}
+OUT=${OUT:-/root/compare}; SHOW=${SHOW:-12} # lines per area on the screen; the CSV has all
 [ $# -gt 0 ] || { echo "usage: $0 <server> [<server> ...]"; exit 1; }
 mkdir -p "$OUT" || exit 1
 chmod 700 "$OUT"
@@ -193,7 +193,7 @@ for s in "$@"; do
     awk -F'\t' '{for (i = 1; i <= 6; i++) {gsub(/"/, "\"\"", $i); printf "\"%s\"%s", $i, (i < 6 ? "," : "\n")}}' "$W/r"; } > "$csv"
   for r in CHECK EXPECTED; do
     n=$(grep -c "^$r" "$W/r"); echo; echo "--- $r: $n"
-    awk -F'\t' -v r=$r -v m="$MAX" '$1 == r {c[$2]++; if (c[$2] <= m) printf "%-19s %-44s %-26s %-26s %s\n", $2, $3, $4, $5, $6}
+    awk -F'\t' -v r=$r -v m="$SHOW" '$1 == r {c[$2]++; if (c[$2] <= m) printf "%-19s %-44s %-26s %-26s %s\n", $2, $3, $4, $5, $6}
       END {for (a in c) if (c[a] > m) printf "%-19s ... %d more in the CSV\n", a, c[a] - m}' "$W/r"
   done
   o=$(grep -c '^OK' "$W/r"); e=$(grep -c '^EXPECTED' "$W/r"); c=$(grep -c '^CHECK' "$W/r")

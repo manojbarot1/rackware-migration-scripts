@@ -31,6 +31,9 @@ o=$(OUT="$T/compare" bash "$MAIN/scripts/compare-source-target.sh" db01)
 ok "compare: smaller volume is expected" "$(echo "$o" | grep -c -E 'logical volume +dbvg/datalv .*Right Size')" 1
 ok "compare: closed port is reported" "$(echo "$o" | grep -c -E 'tcp 3306 .*not listening on target')" 1
 
+o=$(CONF="$MAIN/config.env.example" MAX=1 SHOW=5 OUT="$T/compare" bash "$MAIN/scripts/compare-source-target.sh" db01)
+ok "compare: MAX does not shorten the output" "$(echo "$o" | grep -c 'more in the CSV')" 0
+
 mkdir -p "$T/survey/raw"; g=1073741824
 { echo "TARGET|W1|db01|192.0.2.13|RHEL 9|500|60"; echo "INFO|db01|RHEL 9|5|4|16777216|sudo -n"; echo "DISK|sda|$((100 * g))"; echo "DISK|sdb|$((400 * g))"
   echo "VG|rootvg|$((99 * g))|0|1|1"; echo "VG|dbvg|$((400 * g))|0|1|1"

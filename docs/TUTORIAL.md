@@ -14,6 +14,8 @@ This tutorial moves three example servers, `web01`, `app01` and `db01`, from VMw
 | Right Size | Making volumes smaller on the target than on the source |
 | Passthrough | RackWare copies through an SSH tunnel over the RMM server, so source and target do not need to reach each other |
 
+The output of every step is shown in [sample runs and examples](EXAMPLES.md).
+
 **Dry run:** `rmm-sync.sh` only prints its commands until you add `--run`. Do the dry run first.
 
 ## Step 1: Install
